@@ -1,0 +1,16 @@
+services:
+  eeid-embedded-demo:
+    build: .
+    container_name: eeid-embedded-demo
+    ports:
+      - "8081:8081"
+    env_file:
+      - .env
+    volumes:
+      # Live-edit the PHP source without rebuilding.
+      - ./:/app
+
+# Talking to an eeID that runs on your own machine rather than over the internet? Add a
+# docker-compose.override.yml next to this file — Compose merges it automatically, so
+# `docker compose up` keeps working unchanged. See docker-compose.override.yml.example:
+# it joins the eeID stack's Docker network and mounts its private CA.
