@@ -392,14 +392,28 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 // ---------------------------------------------------------------------------
 $locale = $_GET['locale'] ?? (getenv('EEID_LOCALE') ?: 'en');
 
-/** Theme sent per-session; merged over the client's default theme by eeID-login. */
-$primary = $_GET['primary'] ?? '#7c3aed';
+/**
+ * Theme sent per-session; merged over the client's default theme by eeID-login.
+ *
+ * No colour unless ?primary= asks for one. eeID's own palette already matches the classic
+ * redirect flow, so a demo that quietly recoloured the buttons would misrepresent what an
+ * integrator gets out of the box — and send people looking for the bug that turned their
+ * Continue button purple.
+ */
+$primary = $_GET['primary'] ?? null;
 
 $theme = [
     'colorScheme' => $_GET['scheme'] ?? 'light',
-    'color'       => ['primary' => $primary],
     'shape'       => ['radius' => 12],
 ];
+
+if ($primary !== null) {
+    $theme['color'] = ['primary' => $primary];
+}
+
+// Base for the ?rows= mixes below when no ?primary= was given: eeID's own blue, so the tinted
+// rows stay in the palette the widget is already using.
+$rowsBase = $primary ?? '#118bcd';
 
 // ?density=compact — sent as EXPLICIT TOKENS rather than the `density` switch, deliberately.
 //
@@ -431,15 +445,15 @@ $rows = $_GET['rows'] ?? null;
 // assignment would silently drop it when both controls are combined.
 if ($rows === 'tint') {
     $theme['components']['methodList'] = ($theme['components']['methodList'] ?? []) + [
-        'rowBackground'      => eeid_mix($primary, '#ffffff', 0.90),
-        'rowHoverBackground' => eeid_mix($primary, '#ffffff', 0.82),
+        'rowBackground'      => eeid_mix($rowsBase, '#ffffff', 0.90),
+        'rowHoverBackground' => eeid_mix($rowsBase, '#ffffff', 0.82),
     ];
 } elseif ($rows === 'solid') {
     $theme['components']['methodList'] = ($theme['components']['methodList'] ?? []) + [
-        'rowBackground'      => $primary,
-        'rowHoverBackground' => eeid_mix($primary, '#000000', 0.18),
+        'rowBackground'      => $rowsBase,
+        'rowHoverBackground' => eeid_mix($rowsBase, '#000000', 0.18),
     ];
-    $theme['color']['onSecondary'] = '#ffffff';
+    $theme['color'] = ($theme['color'] ?? []) + ['onSecondary' => '#ffffff'];
 }
 
 $sessionToken   = isset($_GET['eeid_session_token']) ? (string) $_GET['eeid_session_token'] : null;
