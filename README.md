@@ -265,6 +265,12 @@ Try the links at the top of the demo page — `?scheme=dark`, `?density=compact`
 `?primary=%23e1261c`, `?rows=solid`, `?locale=et` — each re-creates the session with a different
 theme so you can see one token restyle the whole form.
 
+The **Light / Dark / System** toggle under those links is the other layer: it calls
+`widget.setTheme({ colorScheme })` on the running widget, so the form restyles in place — even
+mid-flow — without a new session. Changing the `theme` attribute
+(`widget.setAttribute("theme", '{"colorScheme":"dark"}')`) does the same on login servers that
+include the live-attribute fix. Under `system` the widget follows the OS light/dark setting.
+
 **Why `primary` alone can look like nothing happened:** `color.primary` paints submit buttons and
 outline/ghost variants. The *first* screen — the method chooser — has none of those; its rows take
 their colours from `components.methodList.*`. Use `?rows=tint` / `?rows=solid` in the demo to see

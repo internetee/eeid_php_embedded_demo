@@ -540,6 +540,25 @@ function current_page_url(): string
         #result table { width: 100%; border-collapse: collapse; font-size: 13px; }
         #result th, #result td { text-align: left; padding: 6px 8px; border-bottom: 1px solid #eef2f7; vertical-align: top; }
         #result th { color: #6b7280; font-weight: 600; white-space: nowrap; }
+        .scheme-toggle { display: inline-flex; border: 1px solid #d1d5db; border-radius: 999px;
+                         overflow: hidden; margin-bottom: 16px; }
+        .scheme-toggle button { font: inherit; font-size: 12px; cursor: pointer; color: #374151;
+                                background: #fff; border: 0; padding: 5px 14px; }
+        .scheme-toggle button + button { border-left: 1px solid #d1d5db; }
+        .scheme-toggle button[aria-pressed="true"] { background: #111827; color: #fff; }
+        .scheme-label { font-size: 12px; color: #6b7280; margin-right: 8px; }
+
+        /* The page follows the toggle too, so a dark widget is not judged on a white card. */
+        html[data-page-scheme="dark"] body { background: #0b0b0c; color: #e5e7eb; }
+        html[data-page-scheme="dark"] .card { background: #171717; border-color: #2a2a2a; }
+        html[data-page-scheme="dark"] .card h1 { border-bottom-color: #2a2a2a; }
+        html[data-page-scheme="dark"] .controls a,
+        html[data-page-scheme="dark"] .scheme-toggle button,
+        html[data-page-scheme="dark"] #logout { background: #262626; color: #e5e7eb; border-color: #404040; }
+        html[data-page-scheme="dark"] .scheme-toggle { border-color: #404040; }
+        html[data-page-scheme="dark"] .scheme-toggle button[aria-pressed="true"] { background: #e5e7eb; color: #111827; }
+        html[data-page-scheme="dark"] #result th,
+        html[data-page-scheme="dark"] #result td { border-bottom-color: #2a2a2a; }
     </style>
 </head>
 <body>
@@ -561,6 +580,17 @@ function current_page_url(): string
                 <a href="?locale=ru">ru</a>
                 <a href="?">reset</a>
             </div>
+
+            <?php if (!$error): ?>
+                <div>
+                    <span class="scheme-label">Live theme <span class="muted">(setTheme, no reload)</span></span>
+                    <div class="scheme-toggle" role="group" aria-label="Colour scheme">
+                        <button type="button" data-scheme="light">Light</button>
+                        <button type="button" data-scheme="dark">Dark</button>
+                        <button type="button" data-scheme="system">System</button>
+                    </div>
+                </div>
+            <?php endif; ?>
 
             <?php if ($error): ?>
                 <div class="error"><strong>Could not start a widget session.</strong><br><?= htmlspecialchars($error, ENT_QUOTES) ?></div>
@@ -735,6 +765,38 @@ function current_page_url(): string
         wire(initialWidget);
         log('SDK attached, waiting for the widget…');
     }
+
+    // Live colour-scheme toggle. Unlike the ?scheme= links above, this does not re-create the
+    // session: setTheme() posts eeid:apply_theme into the running iframe, so the form restyles
+    // in place mid-flow. SESSION_PARAMS is updated too, so a re-login after "log out" keeps the
+    // chosen scheme.
+    const systemDark = window.matchMedia('(prefers-color-scheme: dark)');
+    let scheme = SESSION_PARAMS.theme.colorScheme || 'light';
+
+    function applyPageScheme() {
+        const dark = scheme === 'dark' || (scheme === 'system' && systemDark.matches);
+        document.documentElement.dataset.pageScheme = dark ? 'dark' : 'light';
+        document.querySelectorAll('.scheme-toggle button').forEach((button) => {
+            button.setAttribute('aria-pressed', String(button.dataset.scheme === scheme));
+        });
+    }
+
+    function setScheme(next) {
+        scheme = next;
+        SESSION_PARAMS.theme.colorScheme = next;
+        const widget = document.querySelector('eeid-widget');
+        if (widget && typeof widget.setTheme === 'function') {
+            widget.setTheme({ colorScheme: next });
+            log('→ setTheme({ colorScheme: "' + next + '" })');
+        }
+        applyPageScheme();
+    }
+
+    document.querySelectorAll('.scheme-toggle button').forEach((button) => {
+        button.addEventListener('click', () => setScheme(button.dataset.scheme));
+    });
+    systemDark.addEventListener('change', applyPageScheme);
+    applyPageScheme();
 
     function renderClaims(claims) {
         const table = document.getElementById('claims');
