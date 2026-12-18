@@ -337,7 +337,16 @@ except the iframe URL):
 **Events** (DOM `CustomEvent`s, data in `detail`): `eeid:ready`, `eeid:resize`, `eeid:success`
 (`detail.resultToken`, `detail.state`), `eeid:error` (`detail.error`, `detail.errorDescription`),
 `eeid:cancel`, `eeid:expand` / `eeid:collapse` (a method asked for a full-page overlay; the SDK
-handles it, listen only if you have your own layout to adjust).
+handles it, listen only if you have your own layout to adjust), `eeid:step` (the widget's view
+changed: `detail.step` is `chooser`, `method` or `in_progress`, with `detail.method` and
+`detail.country` once a method is picked; no personal data). The demo uses `eeid:step` to show
+its help note only next to the method chooser:
+
+```js
+widget.addEventListener("eeid:step", (e) => {
+  helpNote.hidden = e.detail.step !== "chooser"
+})
+```
 
 ---
 
