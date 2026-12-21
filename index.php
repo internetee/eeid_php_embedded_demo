@@ -595,6 +595,11 @@ function current_page_url(): string
             <?php if ($error): ?>
                 <div class="error"><strong>Could not start a widget session.</strong><br><?= htmlspecialchars($error, ENT_QUOTES) ?></div>
             <?php else: ?>
+                <p id="chooser-help" class="muted">
+                    Pick how you want to sign in. This note belongs to the page, not to the widget:
+                    the page hides it once a method is picked, using the widget's
+                    <code>eeid:step</code> event, and shows it again if you cancel back to the choice.
+                </p>
                 <div id="widget-mount">
                     <eeid-widget
                         base-url="<?= htmlspecialchars($publicUrl, ENT_QUOTES) ?>"
@@ -666,6 +671,7 @@ function current_page_url(): string
     const logoutBtn = document.getElementById('logout');
     const tokenEl = document.getElementById('session-token');
     const originEl = document.getElementById('widget-origin');
+    const chooserHelp = document.getElementById('chooser-help');
 
     // The SDK verifies message origin/source and re-emits as DOM events; we just listen.
     function wire(widget) {
@@ -673,8 +679,19 @@ function current_page_url(): string
         widget.addEventListener('eeid:resize', (e) => log('← resize ' + e.detail.height + 'px'));
         widget.addEventListener('eeid:error',  (e) => log('← error ' + JSON.stringify(e.detail)));
         widget.addEventListener('eeid:cancel', () => log('← cancel'));
+        widget.addEventListener('eeid:step', onStep);
         widget.addEventListener('eeid:success', onSuccess);
         return widget;
+    }
+
+    // eeid:step says which view the widget shows: "chooser", "method" (a method's form, with
+    // detail.method and detail.country) or "in_progress" (the method is running). It carries no
+    // personal data. Here it drives the help note above the widget, which only makes sense next
+    // to the chooser. A login server without the event never sends it, so the note just stays.
+    function onStep(e) {
+        const { step, method, country } = e.detail;
+        log('← step ' + step + (method ? ' ' + method : '') + (country ? ' (' + country + ')' : ''));
+        if (chooserHelp) chooserHelp.hidden = step !== 'chooser';
     }
 
     function teardownWidget() {
@@ -684,6 +701,7 @@ function current_page_url(): string
         // embedded_sign_in_controller.js#onSuccess.)
         if (mount) mount.replaceChildren();
         if (signedInNote) signedInNote.hidden = false;
+        if (chooserHelp) chooserHelp.hidden = true;
     }
 
     function mountWidget(sessionToken) {
@@ -694,6 +712,7 @@ function current_page_url(): string
         widget.setAttribute('height', '420px');
         mount.replaceChildren(wire(widget));
         if (signedInNote) signedInNote.hidden = true;
+        if (chooserHelp) chooserHelp.hidden = false;
         if (tokenEl) tokenEl.textContent = sessionToken.slice(0, 12) + '…';
     }
 
